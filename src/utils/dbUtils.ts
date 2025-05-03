@@ -641,12 +641,18 @@ export const getUserProfileForRadarChart = async (githubUsername: string) => {
     throw error;
   }
 };
+
 export const setSponsorProfile = async (id: bigint, profileData: any) => {
   try {
-    const sponsor = await db.sponsor.create({
-      data: {
-        githubId: id,
-        type: profileData.subHeading,
+    // Find existing sponsor by githubId
+    const existingSponsor = await db.sponsor.findFirst({
+      where: { githubId: id },
+    });
+
+    const sponsor = await db.sponsor.upsert({
+      where: { id: existingSponsor?.id || 0 },
+      update: {
+        type: profileData.type || "company",
         image: profileData.image,
         link: profileData.link,
         description: profileData.description,
@@ -654,17 +660,35 @@ export const setSponsorProfile = async (id: bigint, profileData: any) => {
         twitter: profileData.twitter,
         discord: profileData.discord,
         name: profileData.name,
+        updatedAt: new Date(),
+      },
+      create: {
+        githubId: id,
+        type: profileData.type || "company",
+        image: profileData.image,
+        link: profileData.link,
+        description: profileData.description,
+        telegram: profileData.telegram,
+        twitter: profileData.twitter,
+        discord: profileData.discord,
+        name: profileData.name,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       },
     });
 
-    return sponsor;
+    await logToDiscord(
+      `Sponsor profile ${sponsor.id} updated/created for githubId: ${id}`,
+      "INFO"
+    );
+    return formatDates(sponsor);
   } catch (error) {
     await logToDiscord(
       `dbUtils/setSponsorProfile: ${(error as any).message}`,
       "ERROR"
     );
     console.error(error);
-    return false;
+    throw error;
   }
 };
 
@@ -696,67 +720,37 @@ export const setUnscrowedBounty = async (
   }
 };
 
-export const getUnscrowedBounty = async (user: any) => {
-  if (user) {
-    // AUTH FOR ADMIN
-    const isAdmin = adminGithub.includes((user as string).toLowerCase());
-    console.log("isAdmin", isAdmin);
+export const getUnscrowedBounty = async (user: any, whereClause: any = {}) => {
+  try {
+    const isAdmin = user && adminGithub.includes((user as string).toLowerCase());
 
-    try {
-      const bounties = await db.bounty.findMany({
-        where: isAdmin ? {} : { status: 2 },
-        include: {
-          sponsor: true,
-          submissions: true,
-        },
-      });
+    const bounties = await db.bounty.findMany({
+      where: {
+        ...whereClause,
+        ...(isAdmin ? {} : { status: 2 }),
+      },
+      include: {
+        sponsor: true,
+        submissions: true,
+      },
+    });
 
-      const formattedBounties = bounties.map((bounty) => ({
-        ...formatDates(bounty),
-        sponsor: bounty.sponsor ? formatDates(bounty.sponsor) : null,
-        submissions: bounty.submissions
-          ? bounty.submissions.map((submission: any) => formatDates(submission))
-          : [],
-      }));
+    const formattedBounties = bounties.map((bounty) => ({
+      ...formatDates(bounty),
+      sponsor: bounty.sponsor ? formatDates(bounty.sponsor) : null,
+      submissions: bounty.submissions
+        ? bounty.submissions.map((submission: any) => formatDates(submission))
+        : [],
+    }));
 
-      return formattedBounties;
-    } catch (error) {
-      await logToDiscord(
-        `dbUtils/getUnscrowedBounty: ${(error as any).message}`,
-        "ERROR"
-      );
-      console.error(error);
-      return false;
-    }
-  } else {
-    try {
-      const bounties = await db.bounty.findMany({
-        where: {
-          status: 2,
-        },
-        include: {
-          sponsor: true,
-          submissions: true,
-        },
-      });
-
-      const formattedBounties = bounties.map((bounty) => ({
-        ...formatDates(bounty),
-        sponsor: bounty.sponsor ? formatDates(bounty.sponsor) : null,
-        submissions: bounty.submissions
-          ? bounty.submissions.map((submission: any) => formatDates(submission))
-          : [],
-      }));
-
-      return formattedBounties;
-    } catch (error) {
-      await logToDiscord(
-        `dbUtils/getUnscrowedBounty: ${(error as any).message}`,
-        "ERROR"
-      );
-      console.error(error);
-      return false;
-    }
+    return formattedBounties;
+  } catch (error) {
+    await logToDiscord(
+      `dbUtils/getUnscrowedBounty: ${(error as any).message}`,
+      "ERROR"
+    );
+    console.error(error);
+    throw error;
   }
 };
 
@@ -803,20 +797,19 @@ export const getUnscrowedBountyById = async (id: number, user: any) => {
 
 export const getSponsorProfile = async (id: bigint) => {
   try {
-    const sponsor = await db.sponsor.findMany({
+    const sponsor = await db.sponsor.findFirst({
       where: {
         githubId: id,
       },
     });
-
-    return sponsor;
+    return sponsor ? formatDates(sponsor) : null;
   } catch (error) {
     await logToDiscord(
       `dbUtils/getSponsorProfile: ${(error as any).message}`,
       "ERROR"
     );
     console.error(error);
-    return false;
+    throw error;
   }
 };
 

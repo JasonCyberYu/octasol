@@ -1,5 +1,4 @@
 import { getUserByAuthHeader } from "@/lib/apiUtils";
-import { adminGithub } from "@/lib/constants";
 import { bigintToString } from "@/lib/utils";
 import {
   getUnscrowedBounty,
@@ -7,48 +6,46 @@ import {
   setUnscrowedBounty,
 } from "@/utils/dbUtils";
 import { NextRequest, NextResponse } from "next/server";
+import { logToDiscord } from "@/utils/logger";
+import { db } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
-  let user: any = false;
   const authHeader = req.headers.get("Authorization");
+  const { searchParams } = new URL(req.url);
+  const bountyId = searchParams.get("id");
+  const status = searchParams.get("status");
+  const sponsorId = searchParams.get("sponsorId");
 
-  if (authHeader && authHeader != "Bearer") {
+  let user: any = false;
+  if (authHeader && authHeader !== "Bearer") {
     user = await getUserByAuthHeader(authHeader);
   }
 
-  const { searchParams } = new URL(req.url);
-  const bountyId = searchParams.get("id");
-
-  if (!bountyId) {
-    try {
-      const bounties = bigintToString(
-        await getUnscrowedBounty(user ? user.login : false)
-      );
-      return NextResponse.json({
-        bounties: bounties,
-        status: 200,
-      });
-    } catch (error) {
-      return NextResponse.json(
-        { success: false, message: (error as any).message },
-        { status: 500 }
-      );
-    }
-  } else {
-    try {
+  try {
+    if (bountyId) {
       const bounty = bigintToString(
-        await getUnscrowedBountyById(
-          parseInt(bountyId),
-          user ? user.login : false
-        )
+        await getUnscrowedBountyById(parseInt(bountyId), user ? user.login : false)
       );
       return NextResponse.json({ response: bounty }, { status: 200 });
-    } catch (error) {
-      return NextResponse.json(
-        { success: false, message: (error as any).message },
-        { status: 500 }
-      );
     }
+
+    const whereClause: any = {};
+    if (status) whereClause.status = parseInt(status);
+    if (sponsorId) whereClause.sponsor = { githubId: BigInt(sponsorId) };
+
+    const bounties = bigintToString(
+      await getUnscrowedBounty(user ? user.login : false, whereClause)
+    );
+    return NextResponse.json({
+      bounties,
+      status: 200,
+    });
+  } catch (error) {
+    await logToDiscord(`unescrowed/GET: ${(error as any).message}`, "ERROR");
+    return NextResponse.json(
+      { success: false, message: (error as any).message },
+      { status: 500 }
+    );
   }
 }
 
@@ -67,33 +64,53 @@ export async function POST(req: NextRequest) {
       { status: 401 }
     );
   }
-  // AUTH FOR ADMIN
-  if (!adminGithub.includes((user.login as string).toLowerCase())) {
+
+  const { sponsorid, bountyname, price, skills, time, contact, bountyDescription } = await req.json();
+
+  if (!sponsorid || !bountyname || !price || !skills || !time || !contact || !bountyDescription) {
     return NextResponse.json(
-      { error: "You are not authorized to perform this action" },
-      { status: 401 }
+      { error: "All bounty fields are required" },
+      { status: 400 }
     );
   }
-  const { sponsorid, ...profile } = await req.json();
+
+  // Verify user is the sponsor
+  const sponsor = await db.sponsor.findFirst({
+    where: { githubId: BigInt(user.id), id: parseInt(sponsorid) },
+  });
+  if (!sponsor) {
+    return NextResponse.json(
+      { error: "User is not authorized to create bounties for this sponsor" },
+      { status: 403 }
+    );
+  }
+
   const bounty = {
-    bountyname: profile.bountyname,
-    price: profile.price,
-    skills: profile.skills,
-    time: profile.time,
-    contact: profile.contact,
-    bountyDescription: profile.bountyDescription,
+    bountyname,
+    price: parseInt(price),
+    skills,
+    time,
+    contact,
+    bountyDescription,
   };
+
   try {
     const response = bigintToString(
       await setUnscrowedBounty(sponsorid, bounty)
     );
 
+    await logToDiscord(
+      `Bounty ${bountyname} created by sponsor ${sponsor.name} (user: ${user.login})`,
+      "INFO"
+    );
+
     return NextResponse.json({
       success: true,
-      sponsorid: sponsorid,
-      response: response,
+      sponsorid,
+      response,
     });
   } catch (error) {
+    await logToDiscord(`unescrowed/POST: ${(error as any).message}`, "ERROR");
     return NextResponse.json(
       { success: false, message: (error as any).message },
       { status: 500 }
