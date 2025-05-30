@@ -21,14 +21,14 @@ const Layout = ({ children }: Props) => {
 
   return (
     <>
-      <div className="flex w-full h-full relative">
+      <div className="flex max-w-screen h-full relative">
         <div className="absolute top-0 left-0 w-[80px] hover:w-[250px] min-h-screen z-50 transition-width duration-500 ease-in-out hidden md:flex flex-col items-start gap-8 overflow-hidden bg-black">
           <Sidebar verified={verifiedEmail} />
         </div>
 
         <div className="h-full w-full ml-0 md:ml-[80px]">
           {verifiedEmail ? (
-            <div className="w-full max-h-screen pt-[80px] overflow-scroll relative">
+            <div className=" max-h-screen pt-[80px] overflow-scroll relative">
               {children}
             </div>
           ) : (
