@@ -73,66 +73,6 @@ const SponsorDashboard = (props: Props) => {
               <Plus className="mr-2 h-4 w-4" /> Create Sponsor
             </Button>
           </DialogTrigger>
-          {/* <DialogContent className="sm:max-w-[600px]">
-            <DialogHeader>
-              <DialogTitle>Create New Bounty</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="title">Bounty Title</Label>
-                  <Input id="title" placeholder="Enter bounty title" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="category">Category</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="development">Development</SelectItem>
-                      <SelectItem value="security">Security</SelectItem>
-                      <SelectItem value="frontend">Frontend</SelectItem>
-                      <SelectItem value="design">Design</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
-                  id="description"
-                  placeholder="Describe the bounty requirements"
-                  className="h-32"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="reward">Reward Amount</Label>
-                  <div className="relative">
-                    <Input id="reward" placeholder="0.00" />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="duration">Duration</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select duration" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="7">7 days</SelectItem>
-                      <SelectItem value="14">14 days</SelectItem>
-                      <SelectItem value="30">30 days</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-            <div className="flex justify-end space-x-2">
-              <Button variant="outline">Save as Draft</Button>
-              <Button>Publish Bounty</Button>
-            </div>
-          </DialogContent> */}
         </Dialog>
       </div>
 
@@ -164,8 +104,8 @@ const SponsorDashboard = (props: Props) => {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Image
-                        src={item.sponsor.image}
-                        alt={item.sponsor.name}
+                        src={item.sponsor.image || ""}
+                        alt={item.sponsor.name || "Sponsor"}
                         width={20}
                         height={20}
                         className="rounded-full"
