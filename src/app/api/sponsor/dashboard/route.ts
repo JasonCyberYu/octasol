@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   const status = searchParams.get("status");
 
   try {
-    const sponsor = await db.sponsor.findFirst({
+    const sponsors = await db.sponsor.findMany({
       where: { githubId: BigInt(user.id) },
       include: {
         bounties: {
@@ -34,57 +34,64 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    if (!sponsor) {
+    if (!sponsors || sponsors.length === 0) {
       return NextResponse.json(
-        { error: "Sponsor profile not found" },
+        { error: "No sponsor profiles found" },
         { status: 404 }
       );
     }
 
-    const totalRewarded = sponsor.bounties
-      .filter((b) => b.status === 3)
-      .reduce((sum, b) => sum + b.price, 0);
-    const totalListings = sponsor.bounties.length;
-    const totalSubmissions = sponsor.bounties.reduce(
-      (sum, b) => sum + b.submissions.length,
-      0
-    );
+    const sponsorsData = sponsors.map(sponsor => {
+      const totalRewarded = sponsor.bounties
+        .filter((b) => b.status === 3)
+        .reduce((sum, b) => sum + b.price, 0);
+      const totalListings = sponsor.bounties.length;
+      const totalSubmissions = sponsor.bounties.reduce(
+        (sum, b) => sum + b.submissions.length,
+        0
+      );
 
-    interface SponsorDescription {
-      bio?: string;
-      entityName?: string;
-      industry?: string;
-    }
+      interface SponsorDescription {
+        bio?: string;
+        entityName?: string;
+        industry?: string;
+      }
 
-    let description: SponsorDescription = {};
-    try {
-      description = sponsor.description ? JSON.parse(sponsor.description) : {};
-    } catch (e) {
-      console.error("Error parsing sponsor description:", e);
-      description = {};
-    }
+      let description: SponsorDescription = {};
+      try {
+        description = sponsor.description ? JSON.parse(sponsor.description) : {};
+      } catch (e) {
+        console.error("Error parsing sponsor description:", e);
+        description = {};
+      }
 
-    const dashboardData = {
-      sponsor: {
-        id: sponsor.id,
-        name: sponsor.name,
-        image: sponsor.image,
-        createdAt: sponsor.createdAt,
-        bio: description.bio || "",
-        entityName: description.entityName || "",
-        industry: description.industry || "",
-      },
-      metrics: {
-        totalRewarded,
-        totalListings,
-        totalSubmissions,
-      },
-      bounties: bigintToString(sponsor.bounties),
-    };
+      return {
+        sponsor: {
+          id: sponsor.id,
+          name: sponsor.name,
+          image: sponsor.image,
+          createdAt: sponsor.createdAt,
+          bio: description.bio || "",
+          entityName: description.entityName || "",
+          industry: description.industry || "",
+          type: sponsor.type,
+          link: sponsor.link,
+          twitter: sponsor.twitter,
+          telegram: sponsor.telegram,
+          discord: sponsor.discord,
+        },
+        metrics: {
+          totalRewarded,
+          totalListings,
+          totalSubmissions,
+        },
+        bounties: bigintToString(sponsor.bounties),
+      };
+    });
 
     return NextResponse.json({
       success: true,
-      data: dashboardData,
+      data: sponsorsData,
     });
   } catch (error) {
     await logToDiscord(`sponsor/dashboard: ${(error as any).message}`, "ERROR");
