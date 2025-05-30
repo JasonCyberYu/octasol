@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const sponsorsData = sponsors.map(sponsor => {
+    const sponsorsData = sponsors.map((sponsor) => {
       const totalRewarded = sponsor.bounties
         .filter((b) => b.status === 3)
         .reduce((sum, b) => sum + b.price, 0);
@@ -51,29 +51,13 @@ export async function GET(req: NextRequest) {
         0
       );
 
-      interface SponsorDescription {
-        bio?: string;
-        entityName?: string;
-        industry?: string;
-      }
-
-      let description: SponsorDescription = {};
-      try {
-        description = sponsor.description ? JSON.parse(sponsor.description) : {};
-      } catch (e) {
-        console.error("Error parsing sponsor description:", e);
-        description = {};
-      }
-
       return {
         sponsor: {
           id: sponsor.id,
           name: sponsor.name,
           image: sponsor.image,
           createdAt: sponsor.createdAt,
-          bio: description.bio || "",
-          entityName: description.entityName || "",
-          industry: description.industry || "",
+          description: sponsor.description || "",
           type: sponsor.type,
           link: sponsor.link,
           twitter: sponsor.twitter,

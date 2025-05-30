@@ -148,9 +148,6 @@ const SponsorDashboard = (props: Props) => {
                 <TableHead className="">Twitter</TableHead>
                 <TableHead className="">Telegram</TableHead>
                 <TableHead className="">Discord</TableHead>
-                {/* <TableHead>Status</TableHead> */}
-                {/* <TableHead className="">Created</TableHead> */}
-                {/* <TableHead className="w-[50px]"></TableHead> */}
               </TableRow>
             </TableHeader>
             <TableBody>

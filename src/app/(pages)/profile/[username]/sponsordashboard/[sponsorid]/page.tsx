@@ -46,8 +46,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useSelector } from "react-redux";
-import { GET } from "@/config/axios/requests";
-import { tryCatch } from "bullmq";
+import { GET, POST } from "@/config/axios/requests";
 import Image from "next/image";
 
 type Props = {
@@ -60,6 +59,17 @@ const SponsorDashboard = (props: Props) => {
   const user = useSelector((state: any) => state.user);
   const [sponsorData, setSponsorData] = useState<any>(null);
   const [selectedSponsor, setSelectedSponsor] = useState<any>(null);
+  const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "",
+    description: "",
+    type: "",
+    link: "",
+    twitter: "",
+    telegram: "",
+    discord: "",
+    image: "",
+  });
 
   const fetchSponsorData = async () => {
     try {
@@ -88,28 +98,191 @@ const SponsorDashboard = (props: Props) => {
     }
   }, [sponsorData, props.params.sponsorid]);
 
-  // const getStatusColor = (status: string) => {
-  //   switch (status.toLowerCase()) {
-  //     case "active":
-  //       return "bg-green-500/10 text-green-500";
-  //     case "draft":
-  //       return "bg-yellow-500/10 text-yellow-500";
-  //     case "completed":
-  //       return "bg-blue-500/10 text-blue-500";
-  //     default:
-  //       return "bg-gray-500/10 text-gray-500";
-  //   }
-  // };
+  useEffect(() => {
+    if (selectedSponsor) {
+      setFormData({
+        name: selectedSponsor.sponsor.name || "",
+        description: selectedSponsor.sponsor.description || "",
+        type: selectedSponsor.sponsor.type || "",
+        link: selectedSponsor.sponsor.link || "",
+        twitter: selectedSponsor.sponsor.twitter || "",
+        telegram: selectedSponsor.sponsor.telegram || "",
+        discord: selectedSponsor.sponsor.discord || "",
+        image: selectedSponsor.sponsor.image || "",
+      });
+    }
+  }, [selectedSponsor]);
+
+  const handleUpdateSponsor = async () => {
+    try {
+      console.log(formData);
+      const response = await POST(
+        "/sponsor/update",
+        {
+          id: selectedSponsor.sponsor.id,
+          name: selectedSponsor.sponsor.name,
+          description: formData.description,
+          link: formData.link,
+          twitter: formData.twitter,
+          telegram: formData.telegram,
+          discord: formData.discord,
+        },
+        {
+          Authorization: `Bearer ${user.accessToken}`,
+        }
+      );
+      console.log(response);
+      setIsUpdateDialogOpen(false);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   return (
     <div className="w-full h-full p-5 space-y-8">
-      <div className="flex justify-end items-end">
-        <Dialog>
+      <div className="flex justify-between md:justify-end items-end gap-2">
+        <Dialog open={isUpdateDialogOpen} onOpenChange={setIsUpdateDialogOpen}>
           <DialogTrigger asChild>
             <Button>
-              <Plus className="mr-2 h-4 w-4" /> Create Bounty
+              <Pencil className="mr-2 h-4 w-4" /> Update Sponsor
             </Button>
           </DialogTrigger>
+          <DialogContent className="sm:max-w-[600px]">
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-bold">
+                Update Sponsor Profile
+              </DialogTitle>
+            </DialogHeader>
+            <div className="grid gap-6 py-4">
+              <div className="flex items-center justify-between gap-4 w-full">
+                <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-primary/20">
+                  {formData.image ? (
+                    <Image
+                      src={formData.image}
+                      alt="Sponsor Logo"
+                      fill
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-primary/10 flex items-center justify-center">
+                      <Users className="h-8 w-8 text-primary/50" />
+                    </div>
+                  )}
+                </div>
+                <div className="w-9/12">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Organization Name</Label>
+                    <Input
+                      id="name"
+                      value={formData.name}
+                      placeholder="Enter organization name"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) =>
+                    setFormData({ ...formData, description: e.target.value })
+                  }
+                  placeholder="Enter organization bio"
+                  className="min-h-[100px]"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Social Links</Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="link"
+                      className="text-sm text-muted-foreground"
+                    >
+                      Website
+                    </Label>
+                    <Input
+                      id="link"
+                      value={formData.link}
+                      onChange={(e) =>
+                        setFormData({ ...formData, link: e.target.value })
+                      }
+                      placeholder="https://"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="twitter"
+                      className="text-sm text-muted-foreground"
+                    >
+                      Twitter
+                    </Label>
+                    <Input
+                      id="twitter"
+                      value={formData.twitter}
+                      onChange={(e) =>
+                        setFormData({ ...formData, twitter: e.target.value })
+                      }
+                      placeholder="@username"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="telegram"
+                      className="text-sm text-muted-foreground"
+                    >
+                      Telegram
+                    </Label>
+                    <Input
+                      id="telegram"
+                      value={formData.telegram}
+                      onChange={(e) =>
+                        setFormData({ ...formData, telegram: e.target.value })
+                      }
+                      placeholder="@username"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="discord"
+                      className="text-sm text-muted-foreground"
+                    >
+                      Discord
+                    </Label>
+                    <Input
+                      id="discord"
+                      value={formData.discord}
+                      onChange={(e) =>
+                        setFormData({ ...formData, discord: e.target.value })
+                      }
+                      placeholder="Discord username"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setIsUpdateDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleUpdateSponsor}
+                className="bg-primary hover:bg-primary/90"
+              >
+                Save Changes
+              </Button>
+            </div>
+          </DialogContent>
         </Dialog>
+        <Button>
+          <Plus className="mr-2 h-4 w-4" /> Create Bounty
+        </Button>
       </div>
 
       {selectedSponsor && (
