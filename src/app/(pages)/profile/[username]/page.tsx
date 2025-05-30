@@ -141,7 +141,7 @@ export default function BentoGridDemo() {
                   <AccordionTrigger>
                     <div className="w-full flex justify-start items-center gap-6">
                       <Image
-                        src="/github.webp"
+                        src="/assets/profile/github.webp"
                         alt="github"
                         className="invert"
                         width={40}
@@ -167,7 +167,7 @@ export default function BentoGridDemo() {
                   <AccordionTrigger>
                     <div className="w-full flex justify-start items-center gap-6">
                       <Image
-                        src="/superteam.jpeg"
+                        src="/assets/profile/superteam.jpeg"
                         alt="superteam"
                         className="rounded-full"
                         width={40}
@@ -193,7 +193,7 @@ export default function BentoGridDemo() {
                   <AccordionTrigger>
                     <div className="w-full flex justify-start items-center gap-6">
                       <Image
-                        src="/leetcode.webp"
+                        src="/assets/profile/leetcode.webp"
                         alt="leetcode"
                         className="rounded-full"
                         width={40}
@@ -228,7 +228,7 @@ export default function BentoGridDemo() {
                   <AccordionTrigger>
                     <div className="w-full flex justify-start items-center gap-6">
                       <Image
-                        src="/hackerrank.webp"
+                        src="/assets/profile/hackerrank.webp"
                         alt="hackerrank"
                         className="rounded-full"
                         width={40}
@@ -254,7 +254,7 @@ export default function BentoGridDemo() {
                   <AccordionTrigger>
                     <div className="w-full flex justify-start items-center gap-6">
                       <Image
-                        src="/codechef.png"
+                        src="/assets/profile/codechef.png"
                         alt="codechef"
                         className="rounded-full aspect-square"
                         width={40}
@@ -281,7 +281,7 @@ export default function BentoGridDemo() {
                   <AccordionTrigger>
                     <div className="w-full flex justify-start items-center gap-6">
                       <Image
-                        src="/gfg.png"
+                        src="/assets/profile/gfg.png"
                         alt="gfg"
                         className="rounded-full aspect-square"
                         width={40}

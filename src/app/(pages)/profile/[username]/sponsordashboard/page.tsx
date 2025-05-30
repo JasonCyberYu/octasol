@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,10 +45,32 @@ import {
   Eye,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useSelector } from "react-redux";
+import { GET } from "@/config/axios/requests";
+import { tryCatch } from "bullmq";
 
 type Props = {};
 
 const SponsorDashboard = (props: Props) => {
+  const user = useSelector((state: any) => state.user);
+  const [sponsorData, setSponsorData] = useState<any>(null);
+
+  const fetchSponsorData = async () => {
+    try {
+      const response = await GET("/sponsor/dashboard", {
+        Authorization: `Bearer ${user.accessToken}`,
+      });
+      console.log(response);
+      if (response.status === 200) {
+        setSponsorData(response.data);
+      }
+    } catch (error) {}
+  };
+
+  useEffect(() => {
+    if (user.accessToken) fetchSponsorData();
+  }, [user]);
+
   const [activeBounties] = useState([
     {
       id: 1,

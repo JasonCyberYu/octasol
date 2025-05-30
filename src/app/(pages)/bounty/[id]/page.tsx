@@ -204,12 +204,11 @@ const BountyDetails = () => {
             </DialogContent>
           </Dialog>
           <div className="w-full flex flex-col md:flex-row gap-3 md:gap-0">
-            <div className="w-full md:max-w-[400px] flex flex-col h-full md:h-[90vh] relative md:sticky top-0 px-4">
-              <div className="w-full h-min flex flex-col items-start py-5 px-4 md:px-8 gap-4 bg-[#0f0f0f] rounded-xl">
-                <p className="underline underline-offset-4 font-bold">
-                  SPONSOR DETAILS
+            <div className="w-full md:max-w-[400px] flex flex-col h-fit relative md:sticky top-0 px-4">
+              <div className="w-full h-min flex flex-col items-start py-5 px-4 md:px-8 gap-4 bg-[#0f0f0f] rounded-xl ">
+                <p className=" underline underline-offset-4 font-bold">
+                  About Sponsor
                 </p>
-
                 <div className="w-full flex justify-center items-center">
                   {bounty?.sponsor?.image ? (
                     <Image
@@ -223,54 +222,37 @@ const BountyDetails = () => {
                     <User size={50} />
                   )}
                 </div>
-
-                <div className="w-full text-center font-bold text-lg">
+                <div className="w-full flex justify-between items-center font-semibold">
                   {bounty?.sponsor && `${bounty?.sponsor.name}`}
                 </div>
-
-                <div className="w-full h-full italic text-sm md:text-base">
-                  <p
-                    className={`overflow-hidden ${
-                      isExpanded
-                        ? "line-clamp-none"
-                        : "line-clamp-1 md:line-clamp-none"
-                    }`}
-                  >
-                    {bounty?.sponsor?.description}
-                  </p>
-                  <button
-                    className="text-green-500 text-sm md:hidden mt-1"
-                    onClick={handleToggle}
-                  >
-                    {isExpanded ? "Show Less" : "Show More"}
-                  </button>
+                <div className="w-full ">
+                  {bounty?.sponsor && bounty?.sponsor.description}
                 </div>
 
-                {/* Link */}
-                <div className="w-full">
-                  <Link
-                    href={bounty?.sponsor ? bounty?.sponsor.link : "#"}
-                    target="_blank"
-                    className="text-green-500"
-                  >
-                    {bounty?.sponsor?.link}
-                  </Link>
+                <div className="w-full flex flex-col gap-4">
+                  <div className="w-full">
+                    <Link
+                      href={bounty?.sponsor ? bounty?.sponsor.link : "#"}
+                      target="_blank"
+                      className="text-green-500"
+                    >
+                      {bounty?.sponsor?.link}
+                    </Link>
+                  </div>
                 </div>
 
-                {/* Contact Information */}
                 <div className="w-full flex flex-col gap-4">
                   {(bounty?.sponsor?.telegram ||
                     bounty?.sponsor?.twitter ||
                     bounty?.sponsor?.discord) && (
                     <>
-                      <p className="underline underline-offset-4">CONTACT</p>
+                      <p className=" underline underline-offset-4 ">CONTACT</p>
                       <p className="text-slate-500 italic text-sm">
                         Reach out if you have any questions about this listing
                       </p>
                     </>
                   )}
-
-                  <div className="w-full flex flex-wrap gap-3">
+                  <div className="w-full flex flex-wrap  gap-3 ">
                     {bounty?.sponsor?.twitter && (
                       <Link
                         href={
@@ -336,12 +318,16 @@ const BountyDetails = () => {
                   </div>
                 </div>
               )}
+
+              {/* <div className="rotate-0 md:rotate-180 h-[1px] md:h-[85vh] w-full md:w-px block">
+                <div className="w-full h-full bg-gradient-to-r md:bg-gradient-to-b from-transparent via-[#46bf96] to-transparent"></div>
+              </div> */}
             </div>
             <div className="px-4">
               <div className="w-full flex h-full  bg-[#0f0f0f] rounded-xl ">
                 <div className="w-full flex flex-col items-start py-5 px-4 md:px-8 gap-4">
                   <p className=" underline underline-offset-4 font-bold">
-                    BOUNTY DETAILS
+                    Details
                   </p>
                   <div className="w-full flex flex-col md:flex-row justify-between items-center gap-5 md:gap-2">
                     <div className="w-full md:w-6/12 ">
@@ -471,11 +457,11 @@ const BountyDetails = () => {
                   <div className="w-full h-[1px] bg-black pb-1 rounded-full"></div>
 
                   <div className="w-full flex flex-col gap-4">
-                    <p className=" underline underline-offset-4 ">
-                      DESCRIPTION
+                    <p className=" underline underline-offset-4 font-semibold">
+                      Description
                     </p>
                     <div
-                      className="w-full italic "
+                      className="w-full "
                       dangerouslySetInnerHTML={{
                         __html: bounty?.bountyDescription ?? "",
                       }}
@@ -484,7 +470,7 @@ const BountyDetails = () => {
 
                   <div className="w-full flex flex-col gap-4">
                     <p className=" underline underline-offset-4 ">SKILLS</p>
-                    <div className="w-full flex flex-wrap gap-5">
+                    <div className="w-full flex flex-wrap gap-2">
                       {bounty?.skills.map((skill) => (
                         <div key={skill}>
                           <LoginButton>{skill}</LoginButton>
