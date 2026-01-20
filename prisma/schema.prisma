@@ -121,8 +121,10 @@ model Sponsor {
 model Bounty {
   id                Int          @id @default(autoincrement())
   bountyname        String
+  repoName          String?      @default("")
+  issueNumber       Int          @default(0)
   price             Int
-  status            Int          @default(0) // 0: draft, 1: in review by admin, 2: active, 3: completed, 4: in review by sponsor, 5: rejected by admin, 6: rejected by sponsor
+  status            Int          @default(0) // 0: draft, 1: in review by admin, 2: active, 3: completed, 4: in review by sponsor, 5: rejected by admin, 6: rejected by sponsor 7: Aborted the transaction
   bountyDescription String
   skills            String[]
   time              String
@@ -131,22 +133,31 @@ model Bounty {
   sponsorId         Int?
   sponsor           Sponsor?     @relation("SponsorBounties", fields: [sponsorId], references: [id])
   submissions       Submission[]
+  escrowPda         String?      @unique()
+  transactionHash   String?
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @default(now()) @updatedAt
 }
 
 model Submission {
-  id            Int      @id @default(autoincrement())
-  links         String[] @default([])
-  status        Int      @default(0) // 0: draft, 1: submitted, 2: is winner, 3: rejected
-  notes         String?
-  walletAddress String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @default(now()) @updatedAt
+  id              Int      @id @default(autoincrement())
+  links           String[] @default([])
+  status          Int      @default(0) // 0: draft, 1: submitted, 2: is winner, 3: rejected 4: Payout done
+  notes           String?
+  walletAddress   String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
+  githubPRNumber  Int?
+  githubId        BigInt
+  user            User   @relation(fields: [githubId], references: [githubId])
 
-  githubId BigInt
-  user     User   @relation(fields: [githubId], references: [githubId])
+  bountyId        Int
+  bounty          Bounty @relation(fields: [bountyId], references: [id])
+}
 
-  bountyId Int
-  bounty   Bounty @relation(fields: [bountyId], references: [id])
+model Admin {
+  id           Int      @id @default(autoincrement())
+  githubName   String   @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
 }

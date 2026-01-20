@@ -3,7 +3,7 @@ import { GithubDevProfile, UserDB } from "@/lib/types";
 import { logToDiscord } from "./logger";
 import { formatISO } from "date-fns";
 import { formatDates } from "@/lib/utils";
-import { adminGithub } from "@/lib/constants";
+import { isAdmin } from "@/lib/constants";
 
 export const initializeUser = async (
   githubId: bigint,
@@ -699,12 +699,10 @@ export const setUnscrowedBounty = async (
 export const getUnscrowedBounty = async (user: any) => {
   if (user) {
     // AUTH FOR ADMIN
-    const isAdmin = adminGithub.includes((user as string).toLowerCase());
-    console.log("isAdmin", isAdmin);
-
+    const adminStatus = await isAdmin(user as string);
     try {
       const bounties = await db.bounty.findMany({
-        where: isAdmin ? {} : { status: 2 },
+        where: adminStatus ? {} : { status: 2 },
         include: {
           sponsor: true,
           submissions: true,
@@ -763,11 +761,11 @@ export const getUnscrowedBounty = async (user: any) => {
 export const getUnscrowedBountyById = async (id: number, user: any) => {
   if (user) {
     // AUTH FOR ADMIN
-    const isAdmin = adminGithub.includes((user as string).toLowerCase());
+    const adminStatus = await isAdmin(user as string);
 
     try {
       const bounty = await db.bounty.findUnique({
-        where: isAdmin ? { id: id } : { id: id, status: 2 },
+        where: adminStatus ? { id: id } : { id: id, status: 2 },
         include: {
           sponsor: true,
         },
@@ -979,3 +977,225 @@ export const getSubmissionByIdAndUsername = async (
     return false;
   }
 };
+
+
+
+
+export const setWalletAddress = async (githubId: bigint, walletAddress: string | null) => {
+  try {
+    const user = await db.user.findUnique({
+      where: { githubId: githubId },
+    });
+    const existingUser = await db.user.findFirst({
+      where: {
+        walletAddress: walletAddress,
+        githubId: {
+          not: githubId,
+        },
+      },
+    });
+    if (existingUser) {
+      throw new Error("Wallet address is already linked to another user.");
+    }
+
+    if (user) {
+      await db.user.update({
+        where: { githubId: githubId },
+        data: { walletAddress: walletAddress },
+      });
+    }
+  } catch (error) {
+    await logToDiscord(
+      `dbUtils/setWalletAddress: ${(error as any).message}`,
+      "ERROR");
+    console.error(error);
+    return false;
+  }
+};
+
+
+
+
+
+
+export const getBountiesByRepoName = async (repoName:string)=>{
+
+
+  try{
+    const bounties = await db.bounty.findMany({
+      where:{
+        repoName:repoName,
+      },
+      include:{
+        submissions:true
+      }
+    });
+
+    return bounties;
+  }catch(e){
+    await logToDiscord(`dbUtils/getBountiesByRepoName: ${(e as any).message}`, "ERROR");
+    console.error(e);
+    return [];
+  }
+}
+
+
+
+
+
+type EscrowedBountyData = {
+  bountyname: string;
+  price: number;
+  bountyDescription: string;
+  skills: string[];
+  time: string;
+  primaryContact: string;
+  issueNumber: number;
+  repoName: string;
+  sponsorId: number;
+};
+
+export const setEscrowedBounty = async (bountyData: EscrowedBountyData) => {
+
+  try{
+
+    const bountyAlreadyExists = await db.bounty.findFirst({
+      where:{
+        issueNumber:bountyData.issueNumber,
+        repoName:bountyData.repoName
+      }
+    })
+
+    if(bountyAlreadyExists){
+      // If bounty already exists, clear any old submissions before returning
+      await db.submission.deleteMany({
+        where: {
+          bountyId: bountyAlreadyExists.id
+        }
+      });
+      
+      return bountyAlreadyExists;
+    }
+
+    const bounty = await db.bounty.create({
+      data:{
+        ...bountyData,
+        sponsorId : bountyData.sponsorId,
+        status:1,
+      },
+
+    })
+
+    return bounty;
+  }catch(e){
+    await logToDiscord(`dbUtils/setEscrowedBounty: ${(e as any).message}`, "ERROR");
+    console.error(e);
+    return;
+  }
+}
+
+export const updateEscrowedBounty = async(bountyId:number,bountyData:any)=>{
+  try{
+    const bounty = await db.bounty.update({
+      where:{
+        id:bountyId
+      },
+      data:{
+        ...bountyData,
+      }
+      
+    })
+    return bounty;
+  }
+  catch(e){
+    await logToDiscord(`dbUtils/updateEscrowedBounty: ${(e as any).message}`, "ERROR");
+    console.error(e);
+    return false;
+  }
+}
+
+export const setEscrowedSubmission = async (submissionData:any)=>{
+  try{
+
+    await db.submission.create({
+      data:{
+        ...submissionData,
+      }
+    })
+
+    return true
+  }
+  catch(e){
+    await logToDiscord(`dbUtils/setEscrowedSubmission: ${(e as any).message}`, "ERROR");
+    console.error(e);
+    return false
+  }
+}
+
+
+
+
+
+export const getBounty = async (issueNumber:number,repoName:string)=>{
+  try{
+    const bounty = await db.bounty.findFirst({
+      where:{
+        issueNumber:issueNumber,
+        repoName:repoName
+      },
+      include:{
+        submissions:true
+      }
+    })
+
+    return bounty;
+  }catch(e){
+    await logToDiscord(`dbUtils/getBountySubmission: ${(e as any).message}`, "ERROR");
+    console.error(e);
+    return false;
+  }
+}
+
+
+
+
+export const getBountySubmissionsById = async(bountyId:number)=>{
+  try{
+    const submissions = await db.submission.findMany({
+      where:{
+        bountyId:bountyId
+      },
+      include:{
+        bounty:true
+      }
+    })
+    return submissions;
+  }
+  catch(e){
+    await logToDiscord(`dbUtils/getBountySubmissions: ${(e as any).message}`, "ERROR");
+    console.error(e);
+    return false;
+  }
+} 
+
+
+
+
+export const getWinnerBountySubmission = async (bountyId:number)=>{
+  try{
+    const submission = await db.submission.findFirst({
+      where:{
+        bountyId:bountyId,
+        status:2
+      },
+      include:{
+        bounty:true
+      }
+    })
+    return submission;
+  }catch(e){
+    await logToDiscord(`dbUtils/getWinnerBountySubmission: ${(e as any).message}`, "ERROR");
+    console.error(e);
+    return false;
+  }
+}
